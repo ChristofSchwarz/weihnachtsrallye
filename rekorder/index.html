@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7d1527">
+<title>Rückwärts-Rekorder</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f1ee,#1b1012);--ink:light-dark(#1f1a1b,#f2e9e8);--mut:light-dark(#6b5f61,#bba9ab);--red:#7d1527;--red2:light-dark(#7d1527,#f0a3ae);--gold:#c9a227;--card:light-dark(#fff,#271a1d);--line:light-dark(#e3dcdb,#3d2c2f)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100dvh;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;padding:max(20px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+main{width:min(100%,520px)}
+h1{font:700 30px/1.15 Georgia,"Times New Roman",serif;margin:8px 0 6px;text-align:center}
+.sub{color:var(--mut);text-align:center;margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 10px 30px rgba(60,10,20,.10)}
+.rec{display:grid;justify-items:center;gap:10px}
+#recBtn{width:132px;height:132px;border-radius:50%;border:6px solid var(--red);background:var(--card);cursor:pointer;display:grid;place-items:center;transition:transform .1s}
+#recBtn:active{transform:scale(.97)}
+#recBtn span{width:56px;height:56px;border-radius:50%;background:var(--red);transition:all .2s}
+#recBtn.on span{width:44px;height:44px;border-radius:8px}
+#recBtn.on{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(125,21,39,.18)}}
+#time{font:600 28px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+#recLabel{font-weight:600;color:var(--mut)}
+canvas{width:100%;height:84px;display:block;margin:18px 0 6px;border-radius:10px;background:light-dark(#faf6f4,#1f1416)}
+.btns{display:grid;gap:10px;margin-top:12px}
+button.act{font:600 18px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:56px;border-radius:28px;border:2px solid var(--red);background:var(--red);color:#fff;cursor:pointer}
+button.act.alt{background:transparent;color:var(--red2);border-color:currentColor}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,label.file:focus-within{outline:3px solid var(--gold);outline-offset:3px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#msg{min-height:1.5em;text-align:center;color:var(--mut);margin:14px 0 0}
+#msg.err{color:var(--red2);font-weight:600}
+details{margin-top:18px;color:var(--mut);font-size:15px}
+summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:44px;display:flex;align-items:center}
+label.file{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--red2);cursor:pointer}
+label.file input{position:absolute;opacity:0;width:1px;height:1px}
+footer{color:var(--mut);font-size:13px;text-align:center;margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+<h1>Rückwärts-Rekorder</h1>
+<p class="sub">Aufnehmen – und rückwärts wieder anhören.</p>
+
+<div class="card">
+  <div class="rec">
+    <button type="button" id="recBtn" aria-label="Aufnahme starten"><span></span></button>
+    <div id="time" aria-live="off">0:00</div>
+    <div id="recLabel">Zum Aufnehmen tippen</div>
+  </div>
+  <canvas id="wave" width="960" height="168" aria-hidden="true"></canvas>
+  <div class="btns">
+    <button type="button" class="act" id="playRev" disabled>▶ Rückwärts abspielen</button>
+    <div class="row">
+      <button type="button" class="act alt" id="playFwd" disabled>▶ Vorwärts</button>
+      <button type="button" class="act alt" id="stopBtn" disabled>■ Stopp</button>
+    </div>
+    <button type="button" class="act alt" id="saveRev" disabled>Rückwärts-Version speichern</button>
+  </div>
+  <p id="msg" role="status"></p>
+</div>
+
+<details>
+  <summary>Schon eine Aufnahme auf dem Handy?</summary>
+  <p>Eine Sprachmemo oder Audiodatei kann auch direkt geöffnet werden:</p>
+  <label class="file">Audiodatei wählen …<input type="file" id="file" accept="audio/*"></label>
+</details>
+<details>
+  <summary>Tipps</summary>
+  <p>Das Handy ruhig halten, etwa eine Armlänge entfernt. Jeden Ton weich beginnen und sauber beenden – rückwärts klingt das dann ganz natürlich. Die Aufnahme bleibt auf diesem Gerät, nichts wird hochgeladen.</p>
+</details>
+<footer>Funktioniert in Safari, Chrome und Firefox. Beim ersten Mal fragt der Browser nach dem Mikrofon.</footer>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const recBtn = $('recBtn'), timeEl = $('time'), recLabel = $('recLabel'), msgEl = $('msg');
+const playRev = $('playRev'), playFwd = $('playFwd'), stopBtn = $('stopBtn'), saveRev = $('saveRev');
+let ctx = null, stream = null, rec = null, chunks = [], t0 = 0, tick = null;
+let fwd = null, rev = null, src = null;
+
+const msg = (t, err) => { msgEl.textContent = t; msgEl.classList.toggle('err', !!err); };
+const audio = () => { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); return ctx; };
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const setReady = on => { [playRev, playFwd, saveRev].forEach(b => b.disabled = !on); };
+
+function stopPlay() {
+  if (src) { try { src.onended = null; src.stop(); } catch (e) {} src = null; }
+  stopBtn.disabled = true;
+}
+function play(buf, label) {
+  if (!buf) return;
+  const c = audio(); stopPlay();
+  src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination);
+  src.onended = () => { src = null; stopBtn.disabled = true; msg('Fertig. Nochmal anhören oder neu aufnehmen.'); };
+  src.start(); stopBtn.disabled = false; msg(label);
+}
+
+function draw(buf) {
+  const cv = $('wave'), g = cv.getContext('2d'), w = cv.width, h = cv.height;
+  g.clearRect(0, 0, w, h);
+  if (!buf) return;
+  const d = buf.getChannelData(0), step = Math.max(1, Math.floor(d.length / w));
+  g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--red').trim() || '#7d1527';
+  for (let x = 0; x < w; x++) {
+    let mx = 0;
+    for (let i = x * step, e = Math.min(d.length, i + step); i < e; i++) { const v = Math.abs(d[i]); if (v > mx) mx = v; }
+    const bh = Math.max(2, mx * h * 0.95);
+    g.fillRect(x, (h - bh) / 2, 1, bh);
+  }
+}
+
+async function loadBlob(blob, name) {
+  msg('Aufnahme wird vorbereitet …');
+  try {
+    const c = audio();
+    const ab = await blob.arrayBuffer();
+    const buf = await new Promise((res, rej) => { const p = c.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
+    const r = c.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate);
+    for (let ch = 0; ch < buf.numberOfChannels; ch++) r.getChannelData(ch).set(buf.getChannelData(ch).slice().reverse());
+    fwd = buf; rev = r; draw(buf); setReady(true);
+    timeEl.textContent = fmt(buf.duration);
+    msg(`${name ? name + ' – ' : ''}${buf.duration.toFixed(1)} Sekunden. Bereit zum Rückwärts-Abspielen.`);
+    return true;
+  } catch (e) {
+    msg('Diese Aufnahme kann der Browser nicht lesen. Bitte nochmal versuchen.', true);
+    return false;
+  }
+}
+window.loadBlob = loadBlob;
+
+async function startRec() {
+  if (!navigator.mediaDevices || !window.MediaRecorder) { msg('Dieser Browser kann nicht aufnehmen. Unten lässt sich eine fertige Aufnahme öffnen.', true); return; }
+  stopPlay(); audio();
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch (e) {
+    msg('Kein Zugriff aufs Mikrofon. Bitte in den Browser-Einstellungen erlauben.', true); return;
+  }
+  const types = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'];
+  const type = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
+  rec = type ? new MediaRecorder(stream, { mimeType: type }) : new MediaRecorder(stream);
+  chunks = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop()); stream = null;
+    clearInterval(tick);
+    recBtn.classList.remove('on'); recBtn.setAttribute('aria-label', 'Aufnahme starten');
+    recLabel.textContent = 'Neu aufnehmen? Einfach nochmal tippen';
+    const ok = await loadBlob(new Blob(chunks, { type: rec.mimeType || type || 'audio/webm' }));
+    if (ok) play(rev, 'Rückwärts …');
+  };
+  rec.start();
+  t0 = Date.now(); timeEl.textContent = '0:00';
+  tick = setInterval(() => { timeEl.textContent = fmt((Date.now() - t0) / 1000); }, 250);
+  recBtn.classList.add('on'); recBtn.setAttribute('aria-label', 'Aufnahme beenden');
+  recLabel.textContent = 'Läuft … zum Beenden tippen';
+  setReady(false); draw(null); msg('');
+}
+
+recBtn.addEventListener('click', () => { if (rec && rec.state === 'recording') rec.stop(); else startRec(); });
+playRev.addEventListener('click', () => play(rev, 'Rückwärts …'));
+playFwd.addEventListener('click', () => play(fwd, 'Vorwärts …'));
+stopBtn.addEventListener('click', () => { stopPlay(); msg(''); });
+$('file').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) { stopPlay(); loadBlob(f, f.name); } e.target.value = ''; });
+
+function wav(buf) {
+  const ch = buf.numberOfChannels, sr = buf.sampleRate, n = buf.length, bytes = 44 + n * ch * 2;
+  const v = new DataView(new ArrayBuffer(bytes));
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); v.setUint32(4, bytes - 8, true); str(8, 'WAVE'); str(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * ch * 2, true); v.setUint16(32, ch * 2, true); v.setUint16(34, 16, true);
+  str(36, 'data'); v.setUint32(40, n * ch * 2, true);
+  const data = []; for (let c = 0; c < ch; c++) data.push(buf.getChannelData(c));
+  let o = 44;
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { const s = Math.max(-1, Math.min(1, data[c][i])); v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true); o += 2; }
+  return new Blob([v], { type: 'audio/wav' });
+}
+saveRev.addEventListener('click', () => {
+  if (!rev) return;
+  const url = URL.createObjectURL(wav(rev));
+  const a = document.createElement('a'); a.href = url; a.download = 'rueckwaerts.wav';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+});
+}
+</script>
+</body>
+</html>
