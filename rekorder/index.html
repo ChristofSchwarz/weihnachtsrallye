@@ -21,8 +21,6 @@ h1{font:700 30px/1.15 Georgia,"Times New Roman",serif;margin:8px 0 6px;text-alig
 .mode input:checked+span{background:var(--red);color:#fff}
 .mode label:focus-within{outline:3px solid var(--gold);outline-offset:-3px}
 .hint{font-size:15px;color:var(--mut);margin:0 0 10px}
-label.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600;cursor:pointer}
-label.chk input{width:22px;height:22px;accent-color:var(--red)}
 .rec{display:grid;justify-items:center;gap:10px;margin-top:6px}
 #recBtn{width:132px;height:132px;border-radius:50%;border:6px solid var(--red);background:var(--card);cursor:pointer;display:grid;place-items:center;transition:transform .1s}
 #recBtn:active{transform:scale(.97)}
@@ -37,6 +35,7 @@ canvas{width:100%;height:84px;display:block;margin:18px 0 6px;border-radius:10px
 .btns{display:grid;gap:10px;margin-top:12px}
 button.act{font:600 18px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:56px;border-radius:28px;border:2px solid var(--red);background:var(--red);color:#fff;cursor:pointer}
 button.act.alt{background:transparent;color:var(--red2);border-color:currentColor}
+button.act.small{min-height:46px;font-size:16px;width:100%}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,label.file:focus-within{outline:3px solid var(--gold);outline-offset:3px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -53,6 +52,7 @@ summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:44px;display:
 label.file{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--red2);cursor:pointer}
 label.file input{position:absolute;opacity:0;width:1px;height:1px}
 footer{color:var(--mut);font-size:13px;text-align:center;margin-top:18px}
+footer a{color:inherit}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -67,8 +67,8 @@ footer{color:var(--mut);font-size:13px;text-align:center;margin-top:18px}
     <label><input type="radio" name="mode" value="sing"><span>Mit Begleitung</span></label>
   </div>
   <div id="singOpts" hidden>
-    <p class="hint"><b>Kopfhörer aufsetzen</b> – sonst nimmt das Mikrofon die Begleitung mit auf. Nach dem Tippen kommen vier Klicks zum Einzählen. Die Aufnahme stoppt von selbst; danach werden Gesang und Begleitung gemischt und rückwärts abgespielt.</p>
-    <label class="chk"><input type="checkbox" id="guide" checked> Melodie im Kopfhörer mitspielen</label>
+    <p class="hint"><b>Gemeinsam singen:</b> Das Gerät gut hörbar in die Mitte legen (gern an eine Box anschließen) – das Mikrofon nimmt Gesang und Begleitung zusammen auf. Zuerst erklingt der Startton mit Akkord, dann zählen 8 Klicks ein. Die Aufnahme stoppt von selbst; danach wird alles synchron gemischt und rückwärts abgespielt.</p>
+    <button type="button" class="act alt small" id="preview">▶ Begleitung zum Üben anhören</button>
   </div>
   <div class="rec">
     <button type="button" id="recBtn" aria-label="Aufnahme starten"><span></span></button>
@@ -86,10 +86,12 @@ footer{color:var(--mut);font-size:13px;text-align:center;margin-top:18px}
   </div>
   <div class="mix" id="mixOpts" hidden>
     <label><span class="lab">Gesang verschieben <output id="offOut">0 ms</output></span>
-      <input type="range" id="off" min="-400" max="400" step="10" value="0">
-      <small>Falls Gesang und Begleitung nicht genau zusammen sind: nach links = Gesang früher.</small></label>
-    <label><span class="lab">Begleitung <output id="bgOut">60 %</output></span>
+      <input type="range" id="off" min="-300" max="300" step="5" value="0">
+      <small id="syncInfo">Feinkorrektur, falls Gesang und Begleitung nicht genau zusammen sind: nach links = Gesang früher.</small></label>
+    <label><span class="lab">Streicher und Bass <output id="bgOut">60 %</output></span>
       <input type="range" id="bg" min="0" max="100" step="5" value="60"></label>
+    <label><span class="lab">Klavier-Melodie <output id="pnOut">40 %</output></span>
+      <input type="range" id="pn" min="0" max="100" step="5" value="40"></label>
   </div>
   <p id="msg" role="status"></p>
 </div>
@@ -101,9 +103,9 @@ footer{color:var(--mut);font-size:13px;text-align:center;margin-top:18px}
 </details>
 <details>
   <summary>Tipps</summary>
-  <p>Das Handy ruhig halten, etwa eine Armlänge entfernt. Jeden Ton weich beginnen und sauber beenden – rückwärts klingt das dann ganz natürlich. Mit Begleitung am besten Kopfhörer mit Kabel nehmen: Bluetooth-Kopfhörer verzögern den Ton, das lässt sich danach mit „Gesang verschieben“ ausgleichen. Die Aufnahme bleibt auf diesem Gerät, nichts wird hochgeladen.</p>
+  <p>Jeden Ton weich beginnen und sauber beenden – rückwärts klingt das dann ganz natürlich. Mit Begleitung: Die Begleitung darf ruhig laut sein, die Seite erkennt sie in der Aufnahme wieder und legt danach alles genau übereinander – auch mit einer Bluetooth-Box. Die Aufnahme bleibt auf diesem Gerät, nichts wird hochgeladen.</p>
 </details>
-<footer>Funktioniert in Safari, Chrome und Firefox. Beim ersten Mal fragt der Browser nach dem Mikrofon.</footer>
+<footer>Funktioniert in Safari, Chrome und Firefox. Beim ersten Mal fragt der Browser nach dem Mikrofon.<br>Klänge: <a href="https://github.com/gleitz/midi-js-soundfonts">FluidR3 GM</a> von Frank Wen, CC BY 3.0.</footer>
 </main>
 
 <script>
@@ -122,15 +124,59 @@ const mode = () => document.querySelector('input[name=mode]:checked').value;
 const peakOf = d => { let p = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > p) p = v; } return p; };
 const monoBuf = (d, sr) => { const b = audio().createBuffer(1, d.length, sr); b.getChannelData(0).set(d); return b; };
 
-/* ---------- Begleitung: dieselben Noten wie die MIDI-Datei (B-Dur, 100 bpm) ---------- */
-const Q = 60 / 100, BAR = 4 * Q, BARS = 10, LEN = BARS * BAR;
+/* ---------- Begleitung: dieselben Noten wie die MIDI-Datei (B-Dur, 90 bpm) ----------
+   Takt 0 Startton + Akkord | Takt 1–2 Einzählen (8 Klicks) | Takt 3–10 Lied | Takt 11 Ausklang (4 Klicks) */
+const Q = 60 / 90, BAR = 4 * Q, BARS = 12, LEN = BARS * BAR, SONG = 3 * BAR;
 const MEL = [[62,8],[65,2],[63,2],[62,1],[63,1],[65,2],[67,2],[69,2],[70,4],[65,2],[67,2],[65,2],[62,2],
              [60,8],[62,2],[63,2],[62,1],[60,1],[58,2],[60,4],[62,4],[63,2],[65,2],[67,1],[65,3]];   // [MIDI, Achtel], rückwärts gesungen
 const CH = 'Bb Bb Bb Bb F7 F7 Bb Bb Eb Eb Eb Eb Bb Bb Bb Bb F F F F Bb Bb Bb Bb F F Bb Bb Bb Bb Bb Bb'.split(' ');
 const VOICE = { Bb: [53, 62], Eb: [55, 58], F: [57, 60], F7: [57, 63] }, BASS = { Bb: 34, Eb: 39, F: 41, F7: 41 };
 const hz = m => 440 * 2 ** ((m - 69) / 12);
-const segs = (() => { const s = []; for (let i = 0; i < CH.length;) { let j = i; while (j + 1 < CH.length && CH[j + 1] === CH[i]) j++; s.push([CH[i], BAR + i * Q, BAR + (j + 1) * Q]); i = j + 1; } return s; })();
+const segs = (() => { const s = []; for (let i = 0; i < CH.length;) { let j = i; while (j + 1 < CH.length && CH[j + 1] === CH[i]) j++; s.push([CH[i], SONG + i * Q, SONG + (j + 1) * Q]); i = j + 1; } return s; })();
+const notes = (() => { const n = []; let t = SONG; for (const [m, e] of MEL) { n.push([m, t, t + e * Q / 2]); t += e * Q / 2; } return n; })();
 
+/* ---------- Gesampelte Instrumente (FluidR3 GM), Ersatz: einfache Synthese ---------- */
+const SF = 'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/';
+const NAMES = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const noteName = m => NAMES[m % 12] + (Math.floor(m / 12) - 1);
+async function loadInst(name, midis) {
+  const txt = await (await fetch(SF + name + '-mp3.js')).text(), out = {};
+  for (const m of new Set(midis)) {
+    const k = txt.indexOf('"' + noteName(m) + '"'); if (k < 0) throw new Error('Ton fehlt ' + noteName(m));
+    const a = txt.indexOf('base64,', k) + 7, b = txt.indexOf('"', a);
+    const bin = Uint8Array.from(atob(txt.slice(a, b)), c => c.charCodeAt(0));
+    out[m] = await new Promise((res, rej) => { const p = audio().decodeAudioData(bin.buffer, res, rej); if (p && p.then) p.then(res, rej); });
+  }
+  return out;
+}
+let instP = null;
+function instruments() {
+  if (!instP) instP = Promise.all([
+    loadInst('acoustic_grand_piano', MEL.map(x => x[0])),
+    loadInst('string_ensemble_1', Object.values(VOICE).flat().concat(Object.values(BASS)))
+  ]).then(([piano, strings]) => ({ piano, strings })).catch(() => null);
+  return instP;
+}
+// Klaviersample: natürlicher Anschlag, Dämpfer beim Loslassen
+function piano(oc, out, buf, t0, t1, vol) {
+  const s = oc.createBufferSource(), g = oc.createGain();
+  s.buffer = buf; g.gain.setValueAtTime(vol, t0); g.gain.setTargetAtTime(0, t1, .07);
+  s.connect(g); g.connect(out); s.start(t0); s.stop(t1 + .5);
+}
+// Streichersample, lange Töne mit weichen Überblendungen verlängert
+function strings(oc, out, buf, t0, t1, vol) {
+  const X = .3; let t = t0, off = 0, first = true;
+  while (true) {
+    const end = Math.min(t1, t + buf.duration - off - .15), last = end >= t1 - 1e-6;
+    const s = oc.createBufferSource(), g = oc.createGain();
+    s.buffer = buf; s.connect(g); g.connect(out);
+    if (first) g.gain.setValueAtTime(vol, t); else { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + X); }
+    if (last) { g.gain.setValueAtTime(vol, t1); g.gain.setTargetAtTime(0, t1, .12); s.start(t, off); s.stop(Math.min(t1 + .8, t + buf.duration - off)); break; }
+    g.gain.setValueAtTime(vol, end - X); g.gain.linearRampToValueAtTime(0, end);
+    s.start(t, off); s.stop(end + .01);
+    t = end - X; off = .9; first = false;
+  }
+}
 function pad(oc, out, f, t0, t1, vol, cut) {
   const g = oc.createGain(), lp = oc.createBiquadFilter();
   lp.type = 'lowpass'; lp.frequency.value = cut; lp.Q.value = .4;
@@ -139,51 +185,47 @@ function pad(oc, out, f, t0, t1, vol, cut) {
   lp.connect(g); g.connect(out);
   for (const det of [-7, 7]) { const o = oc.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; o.connect(lp); o.start(t0); o.stop(t1 + .2); }
 }
-function click(oc, out, t, acc, noise) {
-  const s = oc.createBufferSource(), bp = oc.createBiquadFilter(), g = oc.createGain();
-  s.buffer = noise; bp.type = 'bandpass'; bp.frequency.value = acc ? 2600 : 2000; bp.Q.value = 3;
-  g.gain.setValueAtTime(acc ? 1.4 : 1, t); g.gain.exponentialRampToValueAtTime(.001, t + .05);
-  s.connect(bp); bp.connect(g); g.connect(out); s.start(t); s.stop(t + .06);
-}
-// klavierähnlich: harter Anschlag, Obertöne, langsames Ausklingen
 function tone(oc, out, f, t0, t1, vol) {
   const g = oc.createGain();
   g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .006);
-  g.gain.setTargetAtTime(vol * .3, t0 + .01, .45); g.gain.setTargetAtTime(0, t1 - .02, .03);
-  g.connect(out);
-  [[1, 1], [2, .5], [3, .22], [4, .12], [5, .05]].forEach(([k, a], i) => {
-    const o = oc.createOscillator(), og = oc.createGain();
-    o.type = 'sine'; o.frequency.value = f * k; o.detune.value = i ? 3 : 0;
-    og.gain.setValueAtTime(a, t0); og.gain.setTargetAtTime(a * (k > 1 ? .2 : .7), t0 + .01, .25 / k);
-    o.connect(og); og.connect(g); o.start(t0); o.stop(t1 + .15);
-  });
+  g.gain.setTargetAtTime(vol * .3, t0 + .01, .45); g.gain.setTargetAtTime(0, t1 - .02, .03); g.connect(out);
+  [[1, 1], [2, .5], [3, .22], [4, .12]].forEach(([k, a]) => { const o = oc.createOscillator(); o.frequency.value = f * k; const og = oc.createGain(); og.gain.value = a; o.connect(og); og.connect(g); o.start(t0); o.stop(t1 + .15); });
 }
-// cue: was der Sänger im Kopfhörer hört (rückwärts, mit Klick); final: Original-Begleitung, zeitlich gespiegelt, ohne Klick
-async function render(kind, withMelody, sr, only) {   // only: 'mel' | 'pads' (nur zum Testen)
+function click(oc, out, t, acc, noise) {
+  const s = oc.createBufferSource(), bp = oc.createBiquadFilter(), g = oc.createGain();
+  s.buffer = noise; bp.type = 'bandpass'; bp.frequency.value = acc ? 2600 : 2000; bp.Q.value = 3;
+  g.gain.setValueAtTime(acc ? 1.1 : .8, t); g.gain.exponentialRampToValueAtTime(.001, t + .05);
+  s.connect(bp); bp.connect(g); g.connect(out); s.start(t); s.stop(t + .06);
+}
+// part: 'cue' (was im Raum erklingt: Startton, Klicks, Melodie, Akkorde)
+//       'pads' / 'mel': Original-Begleitung vorwärts, zeitlich gespiegelt, ohne Klicks – für das fertige Lied
+async function render(part, sr) {
+  const inst = await instruments();
   const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const oc = new OC(1, Math.ceil(LEN * sr), sr), out = oc.createGain();
   out.gain.value = .9; out.connect(oc.destination);
-  const at = (a, b) => kind === 'final' ? [LEN - b, LEN - a] : [a, b];
-  for (const [c, a, b] of (only === 'mel' ? [] : segs)) {
+  const mir = part !== 'cue', at = (a, b) => mir ? [LEN - b, LEN - a] : [a, b];
+  const chord = (c, a, b, lv) => {
     const [t0, t1] = at(a, b);
-    const lv = kind === 'cue' && withMelody ? .55 : 1;   // im Kopfhörer treten die Flächen hinter die Melodie zurück
-    for (const m of VOICE[c]) pad(oc, out, hz(m), t0, t1, .05 * lv, kind === 'cue' ? 1500 : 2200);
-    pad(oc, out, hz(BASS[c]), t0, t1, .11 * lv, 700);
-  }
-  if (kind === 'cue') {
+    for (const m of VOICE[c]) inst ? strings(oc, out, inst.strings[m], t0, t1, .9 * lv) : pad(oc, out, hz(m), t0, t1, .03 * lv, 1500);
+    inst ? strings(oc, out, inst.strings[BASS[c]], t0, t1, 1.1 * lv) : pad(oc, out, hz(BASS[c]), t0, t1, .07 * lv, 700);
+  };
+  const key = (m, a, b, lv) => { const [t0, t1] = at(a, b); inst ? piano(oc, out, inst.piano[m], t0, t1, 6 * lv) : tone(oc, out, hz(m), t0, t1, .3 * lv); };
+  if (part === 'cue' || part === 'pads') for (const [c, a, b] of segs) chord(c, a, b, 1);
+  if (part === 'cue' || part === 'mel') for (const [m, a, b] of notes) key(m, a, b, 1);
+  if (part === 'cue') {
+    chord('Bb', 0, BAR - .05, .7); key(62, 0, BAR - .05, 1);   // Startton mit Akkord
     const noise = oc.createBuffer(1, Math.ceil(.06 * sr), sr), nd = noise.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    if (!only) for (let k = 0; k < BARS * 4; k++) click(oc, out, k * Q, k % 4 === 0, noise);
-    if (withMelody && only !== 'pads') { let t = BAR; for (const [m, e] of MEL) { tone(oc, out, hz(m), t, t + e * Q / 2, .3); t += e * Q / 2; } }
+    for (let k = 4; k < BARS * 4; k++) click(oc, out, k * Q, k % 4 === 0, noise);
   }
-  return oc.startRendering ? await oc.startRendering() : await new Promise(r => { oc.oncomplete = e => r(e.renderedBuffer); oc.startRendering(); });
+  const buf = oc.startRendering ? await oc.startRendering() : await new Promise(r => { oc.oncomplete = e => r(e.renderedBuffer); oc.startRendering(); });
+  buf.sampled = !!inst;
+  return buf;
 }
 const tracks = {};
-async function getTrack(kind, mel) {
-  const key = kind + (mel ? '+m' : '');
-  if (!tracks[key]) tracks[key] = render(kind, mel, audio().sampleRate);
-  return tracks[key];
-}
+const getTrack = part => (tracks[part] = tracks[part] || render(part, audio().sampleRate));
+function prepare() { audio(); ['cue', 'pads', 'mel'].forEach(getTrack); }
 
 /* ---------- Wellenform mit Abspiel-Strich ---------- */
 const img = document.createElement('canvas'); img.width = cv.width; img.height = cv.height;
@@ -211,16 +253,20 @@ function stopPlay() {
   if (src) { try { src.onended = null; src.stop(); } catch (e) {} src = null; }
   stopBtn.disabled = true; frame(null);
 }
-function play(buf, backwards) {
+// where(sek) → Position 0..1 in der angezeigten Wellenform
+function play(buf, where, label, done) {
   if (!buf) return;
   const c = audio(); stopPlay();
   src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination);
-  const t0 = c.currentTime + .05, dur = buf.duration;
-  src.onended = () => { src = null; stopBtn.disabled = true; cancelAnimationFrame(anim); frame(null); msg('Fertig. Nochmal anhören oder neu aufnehmen.'); };
-  src.start(t0); stopBtn.disabled = false; msg(backwards ? 'Rückwärts …' : 'Vorwärts …');
-  const loop = () => { const p = Math.min(1, Math.max(0, (c.currentTime - t0) / dur)); frame(backwards ? 1 - p : p); anim = requestAnimationFrame(loop); };
+  const t0 = c.currentTime + .05;
+  src.onended = () => { src = null; stopBtn.disabled = true; cancelAnimationFrame(anim); frame(null); msg(done || 'Fertig. Nochmal anhören oder neu aufnehmen.'); };
+  src.start(t0); stopBtn.disabled = false; msg(label);
+  const loop = () => { const t = Math.max(0, c.currentTime - t0); frame(where ? Math.min(1, Math.max(0, where(t))) : null); anim = requestAnimationFrame(loop); };
   loop();
 }
+let wave = { len: 1, revMap: t => 1 - t };
+const playBack = () => play(rev, t => wave.revMap(t), take ? 'Rückwärts – das fertige Lied …' : 'Rückwärts …');
+const playForward = () => play(fwd, t => t / wave.len, 'Vorwärts …');
 
 /* ---------- Ergebnis: nur Gesang ---------- */
 function setSolo(d, sr, name) {
@@ -228,31 +274,72 @@ function setSolo(d, sr, name) {
   const f = new Float32Array(n), r = new Float32Array(n);
   for (let i = 0; i < n; i++) { const v = d[i] * gain; f[i] = v; r[n - 1 - i] = v; }
   fwd = monoBuf(f, sr); rev = monoBuf(r, sr); draw(fwd); setReady(true); $('mixOpts').hidden = true;
+  wave = { len: n / sr, revMap: t => 1 - t / (n / sr) };
   timeEl.textContent = fmt(n / sr);
   if (peak < .003) { msg('Die Aufnahme ist stumm – beim Mikrofon kam kein Ton an. Ist das richtige Mikrofon gewählt, oder nutzt eine andere App es gerade?', true); return false; }
   msg(`${name ? name + ' – ' : ''}${(n / sr).toFixed(1)} Sekunden. Bereit zum Rückwärts-Abspielen.`);
   return true;
 }
 
-/* ---------- Ergebnis: Gesang + Begleitung ---------- */
-let take = null;   // { voc, sr, base }
+/* ---------- Synchronisieren: die mitaufgenommene Begleitung in der Aufnahme wiederfinden ----------
+   GCC-PHAT über Startton und Einzählen (da singt noch niemand): sehr scharfer Treffer, robust gegen Raumhall */
+function fft(re, im, inv) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const a = (inv ? 2 : -2) * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a), h = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < h; k++) {
+        const p = i + k, q = p + h, tr = re[q] * cr - im[q] * ci, ti = re[q] * ci + im[q] * cr;
+        re[q] = re[p] - tr; im[q] = im[p] - ti; re[p] += tr; im[p] += ti;
+        const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+      }
+    }
+  }
+}
+function findOffset(voc, cue, sr, guess) {
+  const segC = Math.min(cue.length, Math.round(SONG * sr)), lo = Math.max(0, Math.round((guess - .15) * sr)), hi = Math.round((guess + .5) * sr);
+  const segV = Math.min(voc.length, segC + hi);
+  let N = 1; while (N < segC + segV) N <<= 1;
+  const ar = new Float64Array(N), ai = new Float64Array(N), br = new Float64Array(N), bi = new Float64Array(N);
+  for (let i = 0; i < segV; i++) ar[i] = voc[i];
+  for (let i = 0; i < segC; i++) br[i] = cue[i];
+  fft(ar, ai, false); fft(br, bi, false);
+  for (let k = 0; k < N; k++) {   // Kreuzspektrum, auf Betrag 1 normiert (PHAT)
+    const r = ar[k] * br[k] + ai[k] * bi[k], m = ai[k] * br[k] - ar[k] * bi[k], g = Math.hypot(r, m) + 1e-12;
+    ar[k] = r / g; ai[k] = m / g;
+  }
+  fft(ar, ai, true);
+  let best = -Infinity, bestL = Math.round(guess * sr), sum = 0, sq = 0, cnt = 0;
+  for (let L = lo; L <= hi && L < N; L++) { const v = ar[L]; sum += v; sq += v * v; cnt++; if (v > best) { best = v; bestL = L; } }
+  const mean = sum / cnt, sd = Math.sqrt(Math.max(1e-30, sq / cnt - mean * mean));
+  return { off: bestL / sr, conf: (best - mean) / sd };
+}
+
+/* ---------- Ergebnis: gemeinsam gesungen mit Begleitung ---------- */
+let take = null;   // { voc, sr, base, auto }
 async function mix() {
   if (!take) return;
-  const fin = (await getTrack('final', false)).getChannelData(0), n = fin.length, sr = take.sr;
+  const sr = take.sr, n = Math.round(LEN * sr);
+  const [pads, mel] = (await Promise.all([getTrack('pads'), getTrack('mel')])).map(b => b.getChannelData(0));
   const shift = Math.round((take.base - $('off').value / 1000) * sr), voc = take.voc;
   const al = new Float32Array(n);
   for (let k = 0; k < n; k++) { const j = k + shift; al[k] = j >= 0 && j < voc.length ? voc[j] : 0; }
-  const vp = peakOf(al), vg = vp > 0 ? Math.min(30, .75 / vp) : 0, bg = $('bg').value / 60;
-  const f = new Float32Array(n), r = new Float32Array(n);
-  for (let k = 0; k < n; k++) { r[k] = al[n - 1 - k] * vg + fin[k] * bg; f[k] = al[k] * vg + fin[n - 1 - k] * bg; }
+  const vp = peakOf(al), vg = vp > 0 ? Math.min(30, .8 / vp) : 0, bp = $('bg').value / 60, bm = $('pn').value / 60;
+  // fertiges Lied: Aufnahme umgedreht + saubere Original-Begleitung; Einzählen und Startton (am Ende) abgeschnitten
+  const m = Math.min(n, Math.round(9.6 * BAR * sr)), fade = Math.round(.5 * sr), r = new Float32Array(m), f = new Float32Array(n);
+  for (let k = 0; k < m; k++) { let v = al[n - 1 - k] * vg + pads[k] * bp + mel[k] * bm; if (k > m - fade) v *= (m - k) / fade; r[k] = v; }
+  for (let k = 0; k < n; k++) f[k] = al[k] * vg;
   const p = Math.max(peakOf(r), 1e-6);
-  if (p > .98) { const s = .98 / p; for (let k = 0; k < n; k++) { r[k] *= s; f[k] *= s; } }
+  if (p > .98) { const s = .98 / p; for (let k = 0; k < m; k++) r[k] *= s; }
   fwd = monoBuf(f, sr); rev = monoBuf(r, sr); draw(fwd); setReady(true);
+  wave = { len: LEN, revMap: t => 1 - t / LEN };
   return peakOf(voc) >= .003;
 }
 
-/* ---------- Aufnahme (direkt über die Audio-Uhr, damit sie zur Begleitung passt) ---------- */
-let mic = null, cue = null, recording = false, tick = 0;
+/* ---------- Aufnahme (über die Audio-Uhr, damit sie zur Begleitung passt) ---------- */
+let mic = null, cue = null, recording = false, tick = 0, prev = null;
 async function openMic() {
   const c = audio();
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
@@ -270,10 +357,9 @@ async function openMic() {
     m.raf = requestAnimationFrame(loop);
   };
   loop();
-  mic = m;
   const tr = stream.getAudioTracks()[0], st = tr && tr.getSettings ? tr.getSettings() : {};
   m.inLat = typeof st.latency === 'number' ? st.latency : .01;
-  return m;
+  mic = m;
 }
 function closeMic() {
   const m = mic; mic = null;
@@ -288,23 +374,31 @@ function closeMic() {
 function uiRec(on) {
   recording = on;
   recBtn.classList.toggle('on', on); recBtn.setAttribute('aria-label', on ? 'Aufnahme beenden' : 'Aufnahme starten');
-  document.querySelectorAll('input[name=mode], #guide').forEach(i => i.disabled = on);
+  document.querySelectorAll('input[name=mode], #preview').forEach(i => i.disabled = on);
   if (on) { setReady(false); $('mixOpts').hidden = true; msg(''); }
+}
+function stage(t) {
+  if (t < 0) return 'Gleich geht’s los …';
+  if (t < BAR) return 'Startton – hört zu …';
+  if (t < SONG) return `Einzählen … ${Math.floor((t - BAR) / Q) + 1}`;
+  if (t < SONG + 8 * BAR) return `Takt ${Math.floor((t - SONG) / BAR) + 1} von 8`;
+  return 'Ausklingen lassen …';
 }
 
 async function startRec() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg('Dieser Browser kann nicht aufnehmen. Unten lässt sich eine fertige Aufnahme öffnen.', true); return; }
-  stopPlay(); const c = audio(), sing = mode() === 'sing';
+  stopPlay(); stopPreview(); const c = audio(), sing = mode() === 'sing';
   recBtn.disabled = true;
   let track = null;
   try {
-    if (sing) { recLabel.textContent = 'Begleitung wird vorbereitet …'; track = await getTrack('cue', $('guide').checked); getTrack('final', false); }
+    if (sing) { recLabel.textContent = 'Klänge werden geladen …'; prepare(); track = await getTrack('cue'); }
     await openMic();
   } catch (e) {
     recBtn.disabled = false; recLabel.textContent = 'Zum Aufnehmen tippen';
     msg('Kein Zugriff aufs Mikrofon. Bitte in den Browser-Einstellungen erlauben.', true); return;
   }
   recBtn.disabled = false; uiRec(true);
+  if (sing && !track.sampled) msg('Die schönen Klänge ließen sich nicht laden – es läuft die einfache Ersatz-Begleitung.', true);
   const t0 = c.currentTime + .35;
   if (sing) {
     cue = c.createBufferSource(); cue.buffer = track; cue.connect(c.destination);
@@ -315,11 +409,7 @@ async function startRec() {
   tick = setInterval(() => {
     const t = c.currentTime - t0;
     timeEl.textContent = fmt(Math.max(0, t));
-    if (!sing) recLabel.textContent = 'Läuft … zum Beenden tippen';
-    else if (t < 0) recLabel.textContent = 'Gleich geht’s los …';
-    else if (t < BAR) recLabel.textContent = `Einzählen … ${Math.floor(t / Q) + 1}`;
-    else if (t < 9 * BAR) recLabel.textContent = `Takt ${Math.floor(t / BAR)} von 8`;
-    else recLabel.textContent = 'Ausklingen lassen …';
+    recLabel.textContent = sing ? stage(t) : 'Läuft … zum Beenden tippen';
   }, 100);
 }
 
@@ -331,29 +421,53 @@ async function stopRec() {
   const got = closeMic(); uiRec(false);
   recLabel.textContent = 'Neu aufnehmen? Einfach nochmal tippen';
   if (!got.d.length) { msg('Es kam nichts an. Bitte nochmal versuchen.', true); return; }
-  if (!sing) { if (setSolo(got.d, c.sampleRate)) play(rev, true); return; }
-  // Verzögerung: Begleitung kommt später im Ohr an, Gesang später im Mikrofon
-  const lat = (c.outputLatency || 0) + (c.baseLatency || 0) + got.inLat;
-  take = { voc: got.d, sr: c.sampleRate, base: t0 - got.start + lat };
-  msg('Wird gemischt …');
+  if (!sing) { take = null; if (setSolo(got.d, c.sampleRate)) play(rev, t => wave.revMap(t), 'Rückwärts …'); return; }
+  msg('Wird synchronisiert und gemischt …');
+  // geschätzte Verzögerung aus den Angaben des Browsers, dann genau nachgemessen
+  const guess = t0 - got.start + (c.outputLatency || 0) + (c.baseLatency || 0) + got.inLat;
+  const cueData = (await getTrack('cue')).getChannelData(0);
+  const fo = findOffset(got.d, cueData, c.sampleRate, guess), auto = fo.conf > 9;
+  take = { voc: got.d, sr: c.sampleRate, base: auto ? fo.off : guess, auto, conf: fo.conf };
+  $('off').value = 0; $('offOut').textContent = '0 ms';
+  $('syncInfo').textContent = auto
+    ? `Automatisch synchronisiert (Verzögerung ${Math.round(fo.off * 1000)} ms erkannt). Nur bei Bedarf nachkorrigieren.`
+    : 'Die Begleitung war in der Aufnahme kaum zu hören – bitte mit dem Regler nachkorrigieren: nach links = Gesang früher.';
   const ok = await mix();
   $('mixOpts').hidden = false; timeEl.textContent = fmt(LEN);
   if (!ok) { msg('Der Gesang ist stumm – beim Mikrofon kam kein Ton an. Ist das richtige Mikrofon gewählt?', true); return; }
-  play(rev, true); msg('Rückwärts – mit Begleitung …');
+  playBack();
 }
-window.__rek = { mix, getTake: () => take, render };
+window.__rek = { mix, getTake: () => take, render, findOffset, instruments };
+
+/* ---------- Begleitung zum Üben ---------- */
+function stopPreview() { if (prev) { try { prev.onended = null; prev.stop(); } catch (e) {} prev = null; $('preview').textContent = '▶ Begleitung zum Üben anhören'; clearInterval(tick); recLabel.textContent = 'Zum Aufnehmen tippen'; } }
+$('preview').addEventListener('click', async () => {
+  if (prev) { stopPreview(); return; }
+  stopPlay(); const c = audio();
+  $('preview').disabled = true; recLabel.textContent = 'Klänge werden geladen …'; prepare();
+  const track = await getTrack('cue');
+  $('preview').disabled = false;
+  if (!track.sampled) msg('Die schönen Klänge ließen sich nicht laden – es läuft die einfache Ersatz-Begleitung.', true);
+  prev = c.createBufferSource(); prev.buffer = track; prev.connect(c.destination);
+  const t0 = c.currentTime + .1; prev.start(t0); $('preview').textContent = '■ Üben beenden';
+  prev.onended = stopPreview;
+  tick = setInterval(() => { recLabel.textContent = stage(c.currentTime - t0); timeEl.textContent = fmt(Math.max(0, c.currentTime - t0)); }, 100);
+});
 
 recBtn.addEventListener('click', () => { if (recording) stopRec(); else startRec(); });
-playRev.addEventListener('click', () => play(rev, true));
-playFwd.addEventListener('click', () => play(fwd, false));
+playRev.addEventListener('click', playBack);
+playFwd.addEventListener('click', playForward);
 stopBtn.addEventListener('click', () => { stopPlay(); msg(''); });
 document.querySelectorAll('input[name=mode]').forEach(i => i.addEventListener('change', () => {
   $('singOpts').hidden = mode() !== 'sing';
-  if (mode() === 'sing') { audio(); getTrack('cue', $('guide').checked); getTrack('final', false); }
+  if (mode() === 'sing') prepare(); else stopPreview();
 }));
 let mixT = 0;
-const remix = () => { $('offOut').textContent = `${$('off').value} ms`; $('bgOut').textContent = `${$('bg').value} %`; clearTimeout(mixT); mixT = setTimeout(() => { stopPlay(); mix(); msg('Neu gemischt. Nochmal anhören?'); }, 250); };
-$('off').addEventListener('input', remix); $('bg').addEventListener('input', remix);
+const remix = () => {
+  $('offOut').textContent = `${$('off').value} ms`; $('bgOut').textContent = `${$('bg').value} %`; $('pnOut').textContent = `${$('pn').value} %`;
+  clearTimeout(mixT); mixT = setTimeout(async () => { stopPlay(); await mix(); msg('Neu gemischt. Nochmal anhören?'); }, 250);
+};
+['off', 'bg', 'pn'].forEach(id => $(id).addEventListener('input', remix));
 
 async function loadBlob(blob, name) {
   msg('Aufnahme wird vorbereitet …');
