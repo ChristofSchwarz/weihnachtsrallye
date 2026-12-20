@@ -126,7 +126,7 @@ const monoBuf = (d, sr) => { const b = audio().createBuffer(1, d.length, sr); b.
 const Q = 60 / 100, BAR = 4 * Q, BARS = 10, LEN = BARS * BAR;
 const MEL = [[62,8],[65,2],[63,2],[62,1],[63,1],[65,2],[67,2],[69,2],[70,4],[65,2],[67,2],[65,2],[62,2],
              [60,8],[62,2],[63,2],[62,1],[60,1],[58,2],[60,4],[62,4],[63,2],[65,2],[67,1],[65,3]];   // [MIDI, Achtel], rückwärts gesungen
-const CH = 'Bb Bb Bb Bb F7 F7 Bb Bb Eb Eb Eb Eb Bb Bb Bb Bb F F F F Bb Bb Bb Bb F F Bb Bb F Bb Bb Bb'.split(' ');
+const CH = 'Bb Bb Bb Bb F7 F7 Bb Bb Eb Eb Eb Eb Bb Bb Bb Bb F F F F Bb Bb Bb Bb F F Bb Bb Bb Bb Bb Bb'.split(' ');
 const VOICE = { Bb: [53, 62], Eb: [55, 58], F: [57, 60], F7: [57, 63] }, BASS = { Bb: 34, Eb: 39, F: 41, F7: 41 };
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 const segs = (() => { const s = []; for (let i = 0; i < CH.length;) { let j = i; while (j + 1 < CH.length && CH[j + 1] === CH[i]) j++; s.push([CH[i], BAR + i * Q, BAR + (j + 1) * Q]); i = j + 1; } return s; })();
