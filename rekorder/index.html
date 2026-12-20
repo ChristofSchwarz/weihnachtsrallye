@@ -145,29 +145,36 @@ function click(oc, out, t, acc, noise) {
   g.gain.setValueAtTime(acc ? 1.4 : 1, t); g.gain.exponentialRampToValueAtTime(.001, t + .05);
   s.connect(bp); bp.connect(g); g.connect(out); s.start(t); s.stop(t + .06);
 }
+// klavierähnlich: harter Anschlag, Obertöne, langsames Ausklingen
 function tone(oc, out, f, t0, t1, vol) {
-  const o = oc.createOscillator(), g = oc.createGain();
-  o.type = 'triangle'; o.frequency.value = f;
-  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .015);
-  g.gain.linearRampToValueAtTime(vol * .7, t0 + .2); g.gain.setValueAtTime(vol * .7, t1 - .04); g.gain.linearRampToValueAtTime(0, t1);
-  o.connect(g); g.connect(out); o.start(t0); o.stop(t1 + .02);
+  const g = oc.createGain();
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .006);
+  g.gain.setTargetAtTime(vol * .3, t0 + .01, .45); g.gain.setTargetAtTime(0, t1 - .02, .03);
+  g.connect(out);
+  [[1, 1], [2, .5], [3, .22], [4, .12], [5, .05]].forEach(([k, a], i) => {
+    const o = oc.createOscillator(), og = oc.createGain();
+    o.type = 'sine'; o.frequency.value = f * k; o.detune.value = i ? 3 : 0;
+    og.gain.setValueAtTime(a, t0); og.gain.setTargetAtTime(a * (k > 1 ? .2 : .7), t0 + .01, .25 / k);
+    o.connect(og); og.connect(g); o.start(t0); o.stop(t1 + .15);
+  });
 }
 // cue: was der Sänger im Kopfhörer hört (rückwärts, mit Klick); final: Original-Begleitung, zeitlich gespiegelt, ohne Klick
-async function render(kind, withMelody, sr) {
+async function render(kind, withMelody, sr, only) {   // only: 'mel' | 'pads' (nur zum Testen)
   const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const oc = new OC(1, Math.ceil(LEN * sr), sr), out = oc.createGain();
   out.gain.value = .9; out.connect(oc.destination);
   const at = (a, b) => kind === 'final' ? [LEN - b, LEN - a] : [a, b];
-  for (const [c, a, b] of segs) {
+  for (const [c, a, b] of (only === 'mel' ? [] : segs)) {
     const [t0, t1] = at(a, b);
-    for (const m of VOICE[c]) pad(oc, out, hz(m), t0, t1, .05, 2200);
-    pad(oc, out, hz(BASS[c]), t0, t1, .11, 700);
+    const lv = kind === 'cue' && withMelody ? .55 : 1;   // im Kopfhörer treten die Flächen hinter die Melodie zurück
+    for (const m of VOICE[c]) pad(oc, out, hz(m), t0, t1, .05 * lv, kind === 'cue' ? 1500 : 2200);
+    pad(oc, out, hz(BASS[c]), t0, t1, .11 * lv, 700);
   }
   if (kind === 'cue') {
     const noise = oc.createBuffer(1, Math.ceil(.06 * sr), sr), nd = noise.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    for (let k = 0; k < BARS * 4; k++) click(oc, out, k * Q, k % 4 === 0, noise);
-    if (withMelody) { let t = BAR; for (const [m, e] of MEL) { tone(oc, out, hz(m), t, t + e * Q / 2, .16); t += e * Q / 2; } }
+    if (!only) for (let k = 0; k < BARS * 4; k++) click(oc, out, k * Q, k % 4 === 0, noise);
+    if (withMelody && only !== 'pads') { let t = BAR; for (const [m, e] of MEL) { tone(oc, out, hz(m), t, t + e * Q / 2, .3); t += e * Q / 2; } }
   }
   return oc.startRendering ? await oc.startRendering() : await new Promise(r => { oc.oncomplete = e => r(e.renderedBuffer); oc.startRendering(); });
 }
@@ -334,7 +341,7 @@ async function stopRec() {
   if (!ok) { msg('Der Gesang ist stumm – beim Mikrofon kam kein Ton an. Ist das richtige Mikrofon gewählt?', true); return; }
   play(rev, true); msg('Rückwärts – mit Begleitung …');
 }
-window.__rek = { mix, getTake: () => take };
+window.__rek = { mix, getTake: () => take, render };
 
 recBtn.addEventListener('click', () => { if (recording) stopRec(); else startRec(); });
 playRev.addEventListener('click', () => play(rev, true));
