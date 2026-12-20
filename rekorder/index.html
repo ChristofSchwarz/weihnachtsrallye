@@ -81,6 +81,7 @@ const recBtn = $('recBtn'), timeEl = $('time'), recLabel = $('recLabel'), msgEl 
 const playRev = $('playRev'), playFwd = $('playFwd'), stopBtn = $('stopBtn'), saveRev = $('saveRev');
 let ctx = null, stream = null, rec = null, chunks = [], t0 = 0, tick = null;
 let fwd = null, rev = null, src = null;
+let meterSrc = null, meterSink = null, raf = 0, live = [];
 
 const msg = (t, err) => { msgEl.textContent = t; msgEl.classList.toggle('err', !!err); };
 const audio = () => { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); return ctx; };
@@ -105,10 +106,15 @@ function draw(buf) {
   if (!buf) return;
   const d = buf.getChannelData(0), step = Math.max(1, Math.floor(d.length / w));
   g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--red').trim() || '#7d1527';
+  const cols = [];
   for (let x = 0; x < w; x++) {
     let mx = 0;
     for (let i = x * step, e = Math.min(d.length, i + step); i < e; i++) { const v = Math.abs(d[i]); if (v > mx) mx = v; }
-    const bh = Math.max(2, mx * h * 0.95);
+    cols.push(mx);
+  }
+  const top = Math.max(1e-4, ...cols);
+  for (let x = 0; x < w; x++) {
+    const bh = Math.max(2, cols[x] / top * h * 0.95);
     g.fillRect(x, (h - bh) / 2, 1, bh);
   }
 }
@@ -119,10 +125,22 @@ async function loadBlob(blob, name) {
     const c = audio();
     const ab = await blob.arrayBuffer();
     const buf = await new Promise((res, rej) => { const p = c.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
+    let peak = 0;
+    for (let ch = 0; ch < buf.numberOfChannels; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; } }
+    // leise Aufnahmen automatisch lauter machen (hoechstens 30-fach)
+    const gain = peak > 0 ? Math.min(30, 0.9 / peak) : 1;
+    const f = c.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate);
     const r = c.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate);
-    for (let ch = 0; ch < buf.numberOfChannels; ch++) r.getChannelData(ch).set(buf.getChannelData(ch).slice().reverse());
-    fwd = buf; rev = r; draw(buf); setReady(true);
+    for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+      const d = buf.getChannelData(ch), fd = f.getChannelData(ch), rd = r.getChannelData(ch), n = d.length;
+      for (let i = 0; i < n; i++) { const v = d[i] * gain; fd[i] = v; rd[n - 1 - i] = v; }
+    }
+    fwd = f; rev = r; draw(f); setReady(true);
     timeEl.textContent = fmt(buf.duration);
+    if (peak < 0.003) {
+      msg('Die Aufnahme ist stumm – beim Mikrofon kam kein Ton an. Ist das richtige Mikrofon gewählt, oder nutzt eine andere App es gerade?', true);
+      return false;
+    }
     msg(`${name ? name + ' – ' : ''}${buf.duration.toFixed(1)} Sekunden. Bereit zum Rückwärts-Abspielen.`);
     return true;
   } catch (e) {
@@ -131,6 +149,33 @@ async function loadBlob(blob, name) {
   }
 }
 window.loadBlob = loadBlob;
+
+function startMeter() {
+  const c = audio(), an = c.createAnalyser();
+  an.fftSize = 2048;
+  meterSrc = c.createMediaStreamSource(stream);
+  meterSink = c.createGain(); meterSink.gain.value = 0;   // stumm, haelt die Analyse am Laufen
+  meterSrc.connect(an); an.connect(meterSink); meterSink.connect(c.destination);
+  const data = new Float32Array(an.fftSize), cv = $('wave'), g = cv.getContext('2d');
+  const col = getComputedStyle(document.documentElement).getPropertyValue('--red').trim() || '#7d1527';
+  live = [];
+  const loop = () => {
+    an.getFloatTimeDomainData(data);
+    let mx = 0; for (let i = 0; i < data.length; i++) { const v = Math.abs(data[i]); if (v > mx) mx = v; }
+    live.push(mx);
+    const w = cv.width, h = cv.height, bw = 4, n = Math.floor(w / bw), seen = live.slice(-n);
+    const top = Math.max(0.02, ...seen);
+    g.clearRect(0, 0, w, h); g.fillStyle = col;
+    seen.forEach((v, i) => { const bh = Math.max(2, v / top * h * 0.95); g.fillRect(i * bw, (h - bh) / 2, bw - 1, bh); });
+    raf = requestAnimationFrame(loop);
+  };
+  loop();
+}
+function stopMeter() {
+  cancelAnimationFrame(raf); raf = 0;
+  try { meterSrc && meterSrc.disconnect(); meterSink && meterSink.disconnect(); } catch (e) {}
+  meterSrc = meterSink = null;
+}
 
 async function startRec() {
   if (!navigator.mediaDevices || !window.MediaRecorder) { msg('Dieser Browser kann nicht aufnehmen. Unten lässt sich eine fertige Aufnahme öffnen.', true); return; }
@@ -146,6 +191,7 @@ async function startRec() {
   chunks = [];
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   rec.onstop = async () => {
+    stopMeter();
     stream.getTracks().forEach(t => t.stop()); stream = null;
     clearInterval(tick);
     recBtn.classList.remove('on'); recBtn.setAttribute('aria-label', 'Aufnahme starten');
@@ -153,12 +199,13 @@ async function startRec() {
     const ok = await loadBlob(new Blob(chunks, { type: rec.mimeType || type || 'audio/webm' }));
     if (ok) play(rev, 'Rückwärts …');
   };
-  rec.start();
+  rec.start(250);
   t0 = Date.now(); timeEl.textContent = '0:00';
   tick = setInterval(() => { timeEl.textContent = fmt((Date.now() - t0) / 1000); }, 250);
   recBtn.classList.add('on'); recBtn.setAttribute('aria-label', 'Aufnahme beenden');
   recLabel.textContent = 'Läuft … zum Beenden tippen';
   setReady(false); draw(null); msg('');
+  try { startMeter(); } catch (e) {}
 }
 
 recBtn.addEventListener('click', () => { if (rec && rec.state === 'recording') rec.stop(); else startRec(); });
